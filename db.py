@@ -12,6 +12,14 @@ from datetime import datetime, date, time, timedelta
 
 
 def create_invoice(type_of_deal):
+    """
+    Creates and returns a new empty invoice ID in the database.
+    
+    Args:
+        type_of_deal (int): 1 for Purchase, 0 for Sell.
+    Returns:
+        int: The newly generated invoice_id.
+    """
     with Session(engine) as session:
         if type_of_deal == 1:
             inv = Purchase_invoices()
@@ -24,6 +32,16 @@ def create_invoice(type_of_deal):
 
 
 def calc_inv_total(inv_id: int, type_of_deal: int):
+    """
+    Calculates the total for a given invoice id by summing all of its line items
+    and then updating the master invoice record.
+    
+    Args:
+        inv_id (int): The ID of the invoice to calculate.
+        type_of_deal (int): 1 for Purchase, 0 for Sell.
+    Returns:
+        float: The calculated total cost/price for the invoice.
+    """
     with Session(engine) as session:
         if type_of_deal == 0:
             invoice = session.get(Sell_invoices, inv_id)
@@ -43,7 +61,10 @@ def calc_inv_total(inv_id: int, type_of_deal: int):
 def data_to_dict(drug: Drug, local_drug: Drugs, inv_id, type_of_deal):
     """
     Get data and convert it into dictionary to be returned
-         and used using ( ** ) unpacking operator
+         and used using ( ** ) unpacking operator.
+    
+    This function also enforces business logic such as auto-downscaling
+    the requested sell amount if stock is insufficient.
     """
     inv_data = {
         "drug_id": drug.id,
@@ -76,6 +97,15 @@ def data_to_dict(drug: Drug, local_drug: Drugs, inv_id, type_of_deal):
 
 
 def apply_inv_changes(inv_id: int, drugs: list[Drug], type_of_deal: int):
+    """
+    Processes a list of drugs against an invoice. It validates each drug,
+    creates the invoice line item, and adjusts the total storage_amount.
+    
+    Args:
+        inv_id (int): ID of the target invoice.
+        drugs (list[Drug]): List of Drug objects containing the request logic.
+        type_of_deal (int): 1 for Purchase, 0 for Sell.
+    """
     with Session(engine) as session:
         for drug in drugs:
             local_drug = session.get(Drugs, drug.id)
@@ -97,6 +127,13 @@ def apply_inv_changes(inv_id: int, drugs: list[Drug], type_of_deal: int):
 
 
 def get_reorder_names() -> list[str]:
+    """
+    Retrieves a list of drug IDs and names where the current
+    storage_amount is less than or equal to the min_stock threshold.
+    
+    Returns:
+        list[str]: Filtered list of item tuples.
+    """
     with Session(engine) as session:
         statement = select(Drugs.drug_id,Drugs.drug_name).where(
             Drugs.storage_amount <= Drugs.min_stock
@@ -106,6 +143,13 @@ def get_reorder_names() -> list[str]:
 
 
 def get_sell_invoices_today() -> list:
+    """
+    Queries all sell invoices that have been generated during 
+    the current day locally.
+    
+    Returns:
+        list: Tuples containing (invoice_id, invoice_total)
+    """
     with Session(engine) as session:
         today_start = datetime.combine(date.today(), time.min)
         tomorrow_start = today_start + timedelta(days=1)
@@ -118,6 +162,12 @@ def get_sell_invoices_today() -> list:
 
 
 def available_drugs():
+    """
+    Retrieves all drugs available in the system for display to the user.
+    
+    Returns:
+        list: Tuple list specifying (drug_id, drug_name, sell_price)
+    """
     with Session(engine) as session:
         statement = select(Drugs.drug_id, Drugs.drug_name, Drugs.sell_price)
         drugs = session.exec(statement).all()

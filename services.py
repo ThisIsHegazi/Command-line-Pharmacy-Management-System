@@ -1,3 +1,7 @@
+"""
+Provides robust terminal UI interaction logic and acts as the orchestrator for 
+sales, purchasing, and reporting actions.
+"""
 from models import Drug, Drugs
 from db import (
     create_invoice,
@@ -14,6 +18,12 @@ PURCHASE = 1
 
 
 def get_instruction():
+    """
+    Displays the home menu and prompts the user for the top-level command.
+    
+    Returns:
+        int: Action number selected by the user.
+    """
     welcome_message = """======================================
 ===== Pharmacy Management System =====
 ======================================"""
@@ -24,18 +34,28 @@ def get_instruction():
 1. sell
 2. buy
 3. Reorder List
-4. End of Day report\n"""
+4. End of Day report
+5. Exit\n"""
         )
     )
     return instruction
 
 
 def get_drugs_input(type: int) -> list[Drug]:
-
+    """
+    Displays current drugs via tabulated terminal output and captures the user's
+    sell or purchase inputs for a batch of drugs.
+    
+    Args:
+        type (int): Type of logic to run prompt (0 = Sell, 1 = Purchase)
+    Returns:
+        list[Drug]: In-memory list setup with the user's data values.
+    """
     # showing available drugs in pretty manner
     ava_drugs = available_drugs()
     headers = ["id", "name", "price"]
     print(tabulate(ava_drugs, headers=headers, tablefmt="pretty"))
+    
     # check sell or purchase to adjust input logic messages
     if type == SELL:
         type_of_deal = "sell"
@@ -43,6 +63,7 @@ def get_drugs_input(type: int) -> list[Drug]:
     else:
         type_of_deal = "purchase"
         drug_data_needed = "(id, amount, purchase price)"
+        
     # store input drugs and return it to handle
     n = int(input(f"How many drugs you want to {type_of_deal}? "))
     drugs = []
@@ -55,18 +76,30 @@ def get_drugs_input(type: int) -> list[Drug]:
 
 
 def sell_drug_list():
+    """
+    Executes the Sales workflow:
+    - Scrapes user inputs
+    - Instantiates a sell invoice
+    - Attempts to process deductions down the inventory line.
+    """
     # geting input for drugs the user want to sell
     drugs_data = get_drugs_input(SELL)
     # creating new invoice for the sell process
     invoice_id = create_invoice(SELL)
     if invoice_id:
-        # adding sell records to database
+        # adding sell records to database and deducting numbers
         apply_inv_changes(invoice_id, drugs_data, SELL)
         total = calc_inv_total(invoice_id, SELL)
         print(f"Invoice Total: {total}")
 
 
 def purchase_drugs():
+    """
+    Executes the Purchase workflow:
+    - Scrapes user inputs
+    - Instantiates a purchase invoice
+    - Validates restocking records and updates inventory numbers up.
+    """
     # geting input for drugs the user want to purchase
     drugs_data = get_drugs_input(PURCHASE)
     # creating new invoice for the purchase process
@@ -77,6 +110,10 @@ def purchase_drugs():
 
 
 def preview_reorder_list():
+    """
+    Queries and displays formatted data of the items that have 
+    storage quantities dropping below the designated minimum safety stock limits.
+    """
     drugs:list[str] = get_reorder_names()
     table=tabulate(drugs, headers=[ "id","name"], tablefmt="pretty")
     print(table)
@@ -84,6 +121,10 @@ def preview_reorder_list():
 
 
 def get_today_invoices():
+    """
+    Outputs a summarized end-of-day sales report printing out invoice 
+    totals generated within the current local day window.
+    """
     print("Invoices Today: ")
     invoices = get_sell_invoices_today()
     end_result = 0
