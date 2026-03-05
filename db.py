@@ -98,7 +98,7 @@ def apply_inv_changes(inv_id: int, drugs: list[Drug], type_of_deal: int):
 
 def get_reorder_names() -> list[str]:
     with Session(engine) as session:
-        statement = select(Drugs.drug_name).where(
+        statement = select(Drugs.drug_id,Drugs.drug_name).where(
             Drugs.storage_amount <= Drugs.min_stock
         )
         names = session.exec(statement).all()

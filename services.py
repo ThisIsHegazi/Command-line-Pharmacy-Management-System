@@ -77,9 +77,10 @@ def purchase_drugs():
 
 
 def preview_reorder_list():
-    drugs = get_reorder_names()
-    for drug in drugs:
-        print(f"-> {drug}")
+    drugs:list[str] = get_reorder_names()
+    table=tabulate(drugs, headers=[ "id","name"], tablefmt="pretty")
+    print(table)
+
 
 
 def get_today_invoices():
