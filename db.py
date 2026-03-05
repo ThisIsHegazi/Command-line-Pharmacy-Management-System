@@ -70,8 +70,8 @@ def data_to_dict(drug: Drug, local_drug: Drugs, inv_id, type_of_deal):
                 print(f"drug {local_drug.drug_id} is out of stock")
                 drug.amount = 0
 
-        inv_data["amount"] = drug.amount
-        inv_data["sub_total"] = drug.amount * drug.price
+    inv_data["amount"] = drug.amount
+    inv_data["sub_total"] = drug.amount * drug.price
     return inv_data
 
 
