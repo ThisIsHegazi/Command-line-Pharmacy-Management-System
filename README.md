@@ -47,6 +47,7 @@ What you want to do?(choose the number of instruction)
 2. buy
 3. Reorder List
 4. End of Day report
+5. Exit
 ```
 
 ### 📋 Example Drug Inventory IDs:
