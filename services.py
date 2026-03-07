@@ -59,19 +59,33 @@ def get_drugs_input(type: int) -> list[Drug]:
     # check sell or purchase to adjust input logic messages
     if type == SELL:
         type_of_deal = "sell"
-        drug_data_needed = "\n(id, amount)"
     else:
         type_of_deal = "purchase"
-        drug_data_needed = "(id, amount, purchase price)"
         
     # store input drugs and return it to handle
-    n = int(input(f"How many drugs you want to {type_of_deal}? "))
+    while True:
+        try:
+            n = int(input(f"How many drugs you want to {type_of_deal}? "))
+            break
+        except ValueError:
+            print("Invalid input. Please enter a valid integer.")
+            
     drugs = []
     for i in range(n):
-        drug = (
-            input(f"Enter data of drug no. {i+1}: {drug_data_needed}\n").strip().split()
-        )
-        drugs.append(Drug(*[int(i) for i in drug]))
+        while True:
+            try:
+                print(f"Enter data of drug no. {i+1}:")
+                drug_id = int(input("id: "))
+                amount = int(input("amount: "))
+                
+                if type == PURCHASE:
+                    price = float(input("purchase price: "))
+                    drugs.append(Drug(drug_id, amount, price))
+                else:
+                    drugs.append(Drug(drug_id, amount))
+                break
+            except ValueError:
+                print("Invalid input. id and amount must be integers (and price must be a number). Please try again.")
     return drugs
 
 
