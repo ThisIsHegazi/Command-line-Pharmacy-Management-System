@@ -10,6 +10,8 @@ from db import (
     get_sell_invoices_today,
     apply_inv_changes,
     available_drugs,
+    preview_invoice_total,
+    delete_invoice,
 )
 from tabulate import tabulate
 
@@ -58,14 +60,14 @@ def get_drugs_input(type_of_deal: int) -> list[Drug]:
     
     # check sell or purchase to adjust input logic messages
     if type_of_deal == SELL:
-        type_of_deal = "sell"
+        deal_type_str = "sell"
     else:
-        type_of_deal = "purchase"
+        deal_type_str = "purchase"
         
     # store input drugs and return it to handle
     while True:
         try:
-            n = int(input(f"How many drugs you want to {type_of_deal}? "))
+            n = int(input(f"How many drugs you want to {deal_type_str}? "))
             break
         except ValueError:
             print("Invalid input. Please enter a valid integer.")
@@ -108,10 +110,28 @@ def sell_drug_list():
     # creating new invoice for the sell process
     invoice_id = create_invoice(SELL)
     if invoice_id:
-        # adding sell records to database and deducting numbers
-        apply_inv_changes(invoice_id, drugs_data, SELL)
-        total = calc_inv_total(invoice_id, SELL)
+        if not drugs_data:
+            delete_invoice(invoice_id, SELL)
+            print("empty invoice not saved")
+            return
+            
+        print("\nDrugs to be sold:")
+        valid_drug_map = {drug[0]: drug[1] for drug in available_drugs()}
+        table_data = [[valid_drug_map.get(d.id, "Unknown"), d.amount] for d in drugs_data]
+        print(tabulate(table_data, headers=["name", "amount"], tablefmt="pretty"))
+
+        total = preview_invoice_total(drugs_data, SELL)
         print(f"Invoice Total: {total}")
+        
+        confirm = input("Do you want to confirm and save this invoice? (y/n): ")
+        if confirm.lower() == 'y':
+            # adding sell records to database and deducting numbers
+            apply_inv_changes(invoice_id, drugs_data, SELL)
+            final_total = calc_inv_total(invoice_id, SELL)
+            print("Invoice saved successfully.")
+        else:
+            delete_invoice(invoice_id, SELL)
+            print("Transaction cancelled. Invoice deleted.")
 
 
 def purchase_drugs():
@@ -126,8 +146,27 @@ def purchase_drugs():
     # creating new invoice for the purchase process
     invoice_id = create_invoice(PURCHASE)
     if invoice_id:
-        apply_inv_changes(invoice_id, drugs_data, PURCHASE)
-        calc_inv_total(invoice_id, PURCHASE)
+        if not drugs_data:
+            delete_invoice(invoice_id, PURCHASE)
+            print("empty invoice not saved")
+            return
+            
+        print("\nDrugs to be purchased:")
+        valid_drug_map = {drug[0]: drug[1] for drug in available_drugs()}
+        table_data = [[valid_drug_map.get(d.id, "Unknown"), d.amount, d.price] for d in drugs_data]
+        print(tabulate(table_data, headers=["name", "amount", "price"], tablefmt="pretty"))
+
+        total = preview_invoice_total(drugs_data, PURCHASE)
+        print(f"Invoice Total: {total}")
+        
+        confirm = input("Do you want to confirm and save this invoice? (y/n): ")
+        if confirm.lower() == 'y':
+            apply_inv_changes(invoice_id, drugs_data, PURCHASE)
+            calc_inv_total(invoice_id, PURCHASE)
+            print("Invoice saved successfully.")
+        else:
+            delete_invoice(invoice_id, PURCHASE)
+            print("Transaction cancelled. Invoice deleted.")
 
 
 def preview_reorder_list():

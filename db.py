@@ -172,3 +172,31 @@ def available_drugs():
         statement = select(Drugs.drug_id, Drugs.drug_name, Drugs.sell_price)
         drugs = session.exec(statement).all()
         return list(drugs)
+
+def preview_invoice_total(drugs: list[Drug], type_of_deal: int) -> float:
+    """
+    Simulate the invoice to calculate the total before committing.
+    Modifies the drug objects in place (e.g. scales down amounts if out of stock).
+    """
+    total = 0
+    with Session(engine) as session:
+        for drug in drugs:
+            local_drug = session.get(Drugs, drug.id)
+            if local_drug:
+                dict_data = data_to_dict(drug, local_drug, 0, type_of_deal)
+                total += dict_data["sub_total"]
+    return total
+
+
+def delete_invoice(inv_id: int, type_of_deal: int):
+    """
+    Deletes an empty invoice by its ID.
+    """
+    with Session(engine) as session:
+        if type_of_deal == 1:
+            inv = session.get(Purchase_invoices, inv_id)
+        else:
+            inv = session.get(Sell_invoices, inv_id)
+        if inv:
+            session.delete(inv)
+            session.commit()
