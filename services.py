@@ -41,13 +41,13 @@ def get_instruction():
     return instruction
 
 
-def get_drugs_input(type: int) -> list[Drug]:
+def get_drugs_input(type_of_deal: int) -> list[Drug]:
     """
     Displays current drugs via tabulated terminal output and captures the user's
     sell or purchase inputs for a batch of drugs.
     
     Args:
-        type (int): Type of logic to run prompt (0 = Sell, 1 = Purchase)
+        type_of_deal (int): Type of logic to run prompt (0 = Sell, 1 = Purchase)
     Returns:
         list[Drug]: In-memory list setup with the user's data values.
     """
@@ -57,7 +57,7 @@ def get_drugs_input(type: int) -> list[Drug]:
     print(tabulate(ava_drugs, headers=headers, tablefmt="pretty"))
     
     # check sell or purchase to adjust input logic messages
-    if type == SELL:
+    if type_of_deal == SELL:
         type_of_deal = "sell"
     else:
         type_of_deal = "purchase"
@@ -70,15 +70,22 @@ def get_drugs_input(type: int) -> list[Drug]:
         except ValueError:
             print("Invalid input. Please enter a valid integer.")
             
+    valid_drug_ids = [drug[0] for drug in ava_drugs]
+    
     drugs = []
     for i in range(n):
         while True:
             try:
                 print(f"Enter data of drug no. {i+1}:")
                 drug_id = int(input("id: "))
+                
+                if drug_id not in valid_drug_ids:
+                    print("Drug not found in local database.")
+                    break
+                
                 amount = int(input("amount: "))
                 
-                if type == PURCHASE:
+                if type_of_deal == PURCHASE:
                     price = float(input("purchase price: "))
                     drugs.append(Drug(drug_id, amount, price))
                 else:
